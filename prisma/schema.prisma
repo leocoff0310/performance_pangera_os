@@ -1,0 +1,161 @@
+// Pangera Performance OS — Prisma Schema
+// SQLite for dev simplicity (swap to postgres for production)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Organization {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  timezone        String   @default("Asia/Dubai")
+  currency        String   @default("AED")
+  weekStart       String   @default("MONDAY")
+  greenMin        Float    @default(0.90)
+  yellowMin       Float    @default(0.75)
+  redMin          Float    @default(0.0)
+  groups          MetricGroup[]
+  metrics         Metric[]
+  periods         Period[]
+  milestones      Milestone[]
+  journalEntries  JournalEntry[]
+  summaries       MonthlySummary[]
+  createdAt       DateTime @default(now())
+}
+
+model MetricGroup {
+  id            String   @id @default(cuid())
+  orgId         String
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name          String
+  pillar        String?
+  displayOrder  Int      @default(0)
+  color         String?
+  metrics       Metric[]
+  createdAt     DateTime @default(now())
+  @@index([orgId])
+}
+
+model Metric {
+  id            String   @id @default(cuid())
+  orgId         String
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  groupId       String
+  group         MetricGroup @relation(fields: [groupId], references: [id])
+  name          String
+  description   String?
+  owner         String?
+  unit          String
+  aggregation   String   @default("SUM")    // SUM | AVERAGE | LAST
+  scoringType   String   @default("TARGET") // TARGET | LEVEL
+  chartType     String   @default("COLUMN")
+  isCore        Boolean  @default(false)
+  minValue      Float?
+  plans         Plan[]
+  actuals       Actual[]
+  statuses      ManualStatus[]
+  journalEntries JournalEntry[]
+  createdAt     DateTime @default(now())
+  @@index([orgId, groupId])
+}
+
+model Period {
+  id        String   @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  type      String   // WEEK | MONTH | QUARTER | YEAR
+  startDate DateTime
+  endDate   DateTime
+  label     String
+  plans     Plan[]
+  actuals   Actual[]
+  statuses  ManualStatus[]
+  summaries MonthlySummary[]
+  @@unique([orgId, type, startDate])
+  @@index([orgId, type])
+}
+
+model Plan {
+  id        String   @id @default(cuid())
+  metricId  String
+  metric    Metric   @relation(fields: [metricId], references: [id], onDelete: Cascade)
+  periodId  String
+  period    Period   @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  value     Float
+  updatedAt DateTime @updatedAt
+  @@unique([metricId, periodId])
+}
+
+model Actual {
+  id        String   @id @default(cuid())
+  metricId  String
+  metric    Metric   @relation(fields: [metricId], references: [id], onDelete: Cascade)
+  periodId  String
+  period    Period   @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  value     Float
+  note      String?
+  enteredAt DateTime @default(now())
+  @@unique([metricId, periodId])
+}
+
+model ManualStatus {
+  id        String   @id @default(cuid())
+  metricId  String
+  metric    Metric   @relation(fields: [metricId], references: [id], onDelete: Cascade)
+  periodId  String
+  period    Period   @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  status    String   // ON_TRACK | NEAR | AT_RISK | HIGH_RISK | OFF_TRACK
+  comment   String?
+  decision  String?
+  updatedAt DateTime @updatedAt
+  @@unique([metricId, periodId])
+}
+
+model JournalEntry {
+  id        String   @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  metricId  String?
+  metric    Metric?  @relation(fields: [metricId], references: [id])
+  date      DateTime @default(now())
+  title     String
+  body      String
+  tags      String?  // comma-separated
+  sentiment String?  // positive | neutral | negative
+  createdAt DateTime @default(now())
+  @@index([orgId, date])
+}
+
+model Milestone {
+  id              String   @id @default(cuid())
+  orgId           String
+  org             Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?
+  triggerMonth    Int                          // months from plan start
+  revenueTarget   Float                        // TTM threshold
+  externalPct     Float                        // 0-1
+  buybackValue    Float
+  status          String   @default("PENDING") // PENDING | ON_TRACK | AT_RISK | ACHIEVED | MISSED
+  achievedAt      DateTime?
+  @@index([orgId])
+}
+
+model MonthlySummary {
+  id        String   @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  periodId  String
+  period    Period   @relation(fields: [periodId], references: [id])
+  body      String   // AI-generated markdown
+  highlights String? // JSON: { wins, risks, decisions }
+  generatedAt DateTime @default(now())
+  @@unique([orgId, periodId])
+}
