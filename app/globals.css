@@ -67,6 +67,7 @@ html, body {
   transition: opacity 0.15s;
 }
 .pill-dark:hover { opacity: 0.85; }
+.pill-dark:active { opacity: 0.75; }
 
 .pill-light {
   background: rgba(255, 255, 255, 0.4);
@@ -112,6 +113,7 @@ html, body {
   cursor: pointer; transition: background 0.15s;
 }
 .icon-btn:hover { background: rgba(255, 255, 255, 0.9); }
+.icon-btn:active { background: rgba(255, 255, 255, 0.95); }
 
 /* Table */
 .tbl { width: 100%; border-collapse: collapse; }
@@ -120,6 +122,12 @@ html, body {
   border-bottom: 0.5px solid var(--line-2); }
 .tbl td { padding: 12px 10px; font-size: 13px; border-bottom: 0.5px solid var(--line); }
 .tbl tr:hover td { background: rgba(255, 255, 255, 0.4); }
+
+/* Mobile touch target minimum */
+@media (max-width: 768px) {
+  .tbl th, .tbl td { padding: 8px 8px; font-size: 11px; }
+  .card { padding: 16px; }
+}
 
 /* Subtle scroll */
 ::-webkit-scrollbar { width: 8px; height: 8px; }

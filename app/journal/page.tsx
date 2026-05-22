@@ -16,9 +16,9 @@ export default async function JournalPage() {
   });
   return (
     <Shell activeRoute="journal">
-      <div className="mb-6">
-        <h1 className="serif italic text-[34px]">Journal</h1>
-        <p className="text-muted text-[13px] mt-1">Capture context that data alone can't. Tag entries to metrics so the AI uses them when explaining trends.</p>
+      <div className="mb-5 md:mb-6">
+        <h1 className="serif italic text-[26px] md:text-[34px]">Journal</h1>
+        <p className="text-muted text-[12px] md:text-[13px] mt-1">Capture context that data alone can't. Tag entries to metrics so the AI uses them when explaining trends.</p>
       </div>
       <JournalView initialEntries={entries} metrics={metrics} />
     </Shell>

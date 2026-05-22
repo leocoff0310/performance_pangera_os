@@ -15,7 +15,6 @@ export default async function Dashboard({
   const periodType = (sp.type as "MONTH" | "QUARTER" | "YEAR") || "MONTH";
   const { org, period, allPeriods, groups } = await getDashboardData(periodType, sp.period);
 
-  // Compute current MTD/QTD/YTD progress for the org
   const allMetrics = groups.flatMap(g => g.metrics);
   const coreMetrics = allMetrics.filter(m => m.isCore);
 
@@ -29,7 +28,6 @@ export default async function Dashboard({
     ? coreMetrics.reduce((s, m) => s + progressFor(m), 0) / coreMetrics.length
     : 0;
 
-  // Build pod data
   const podData = groups.map(g => {
     const metrics = g.metrics;
     const totalProgress = metrics.length
@@ -44,17 +42,15 @@ export default async function Dashboard({
     };
   });
 
-  // Selected metric for the detail panel
   const selectedMetricId = sp.metric || coreMetrics[0]?.id;
   const selectedMetric = allMetrics.find(m => m.id === selectedMetricId) || allMetrics[0];
 
   return (
     <Shell activeRoute="dashboard">
-      {/* Top stats row */}
       <TopStats metrics={coreMetrics} period={period} />
 
-      {/* Period switcher centered */}
-      <div className="flex items-center justify-between mb-6">
+      {/* Period switcher + overall */}
+      <div className="flex items-center justify-between mb-5 md:mb-6 gap-3">
         <PeriodSwitcher
           currentType={periodType}
           currentLabel={period.label}
@@ -62,9 +58,9 @@ export default async function Dashboard({
         />
         <div className="flex items-center gap-2">
           <div className="pill-light">
-            <span className="text-muted text-[11px] uppercase tracking-wider">Overall</span>
-            <span className="font-medium">{(overallProgress * 100).toFixed(0)}%</span>
-            <span className={`pill-status ${
+            <span className="text-muted text-[10px] md:text-[11px] uppercase tracking-wider hidden sm:inline">Overall</span>
+            <span className="font-medium text-[13px]">{(overallProgress * 100).toFixed(0)}%</span>
+            <span className={`pill-status hidden sm:inline ${
               overallProgress >= 0.9 ? "pill-status-ok"
               : overallProgress >= 0.75 ? "pill-status-warn"
               : "pill-status-risk"
@@ -75,10 +71,11 @@ export default async function Dashboard({
         </div>
       </div>
 
-      {/* Main 3-column grid */}
-      <div className="grid grid-cols-[320px_1fr_400px] gap-7 items-start">
-        {/* Left: groups list */}
-        <div className="flex flex-col gap-4">
+      {/* Main layout — stacked on mobile, 3-col on desktop */}
+      <div className="grid grid-cols-1 md:grid-cols-[320px_1fr_400px] gap-5 md:gap-7 items-start">
+
+        {/* Left: groups + owner — last on mobile, first on desktop */}
+        <div className="order-3 md:order-1 flex flex-col gap-4">
           <div className="card">
             <div className="label-cap mb-3">Groups</div>
             <div className="flex flex-col">
@@ -132,23 +129,27 @@ export default async function Dashboard({
           </div>
         </div>
 
-        {/* Center: pod cluster */}
-        <PodCluster
-          centerProgress={overallProgress}
-          pods={podData}
-          periodLabel={period.label}
-          selectedGroupId={selectedMetric?.groupId}
-        />
+        {/* Center: pod cluster — first on mobile */}
+        <div className="order-1 md:order-2">
+          <PodCluster
+            centerProgress={overallProgress}
+            pods={podData}
+            periodLabel={period.label}
+            selectedGroupId={selectedMetric?.groupId}
+          />
+        </div>
 
-        {/* Right: detail */}
-        <DetailPanel
-          metric={selectedMetric}
-          plan={selectedMetric?.plans[0]?.value ?? 0}
-          actual={selectedMetric?.actuals[0]?.value ?? 0}
-          status={selectedMetric?.statuses[0]}
-          periodLabel={period.label}
-          periodType={periodType}
-        />
+        {/* Right: detail panel — second on mobile */}
+        <div className="order-2 md:order-3">
+          <DetailPanel
+            metric={selectedMetric}
+            plan={selectedMetric?.plans[0]?.value ?? 0}
+            actual={selectedMetric?.actuals[0]?.value ?? 0}
+            status={selectedMetric?.statuses[0]}
+            periodLabel={period.label}
+            periodType={periodType}
+          />
+        </div>
       </div>
     </Shell>
   );

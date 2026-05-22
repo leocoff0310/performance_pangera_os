@@ -44,9 +44,9 @@ export default async function TablePage({
 
   return (
     <Shell activeRoute="table">
-      <div className="mb-6">
-        <h1 className="serif italic text-[34px]">Performance Table</h1>
-        <p className="text-muted text-[13px] mt-1">Plan vs actual across every metric, with optional year-over-year comparison.</p>
+      <div className="mb-5 md:mb-6">
+        <h1 className="serif italic text-[26px] md:text-[34px]">Performance Table</h1>
+        <p className="text-muted text-[12px] md:text-[13px] mt-1">Plan vs actual across every metric, with optional year-over-year comparison.</p>
       </div>
 
       <TableControls
