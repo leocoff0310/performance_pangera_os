@@ -2,8 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { complete } from "@/lib/ai";
 import { fmt, pct, status, statusLabel } from "@/lib/utils";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0] ?? "internal";
+  const { allowed, retryAfterSecs } = rateLimit(`summary:${ip}`, 10, 3600);
+  if (!allowed) {
+    return NextResponse.json(
+      { error: `Limite de chamadas atingido. Tenta em ${retryAfterSecs}s.` },
+      { status: 429 }
+    );
+  }
+
   const { periodLabel } = await req.json();
 
   const org = await db.organization.findFirst();

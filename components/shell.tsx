@@ -10,6 +10,7 @@ export function Shell({ children, activeRoute }: { children: React.ReactNode; ac
     { href: "/table", label: "Table", route: "table" },
     { href: "/milestones", label: "Milestones", route: "milestones" },
     { href: "/journal", label: "Journal", route: "journal" },
+    { href: "/actuals", label: "Actuals", route: "actuals" },
   ];
 
   return (
